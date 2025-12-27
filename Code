@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Battle Shooter</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #111;
+  touch-action: none;
+  font-family: Arial, sans-serif;
+}
+canvas {
+  display: block;
+  background: linear-gradient(#3a7d44, #1f3d2b);
+}
+#hud {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  color: #fff;
+  font-size: 14px;
+}
+#weapon {
+  position: fixed;
+  bottom: 10px;
+  left: 10px;
+  color: #fff;
+}
+</style>
+</head>
+<body>
+
+<div id="hud">
+❤️ HP: <span id="hp">100</span><br>
+🎯 Score: <span id="score">0</span>
+</div>
+
+<div id="weapon">
+🔫 Weapon: SMG
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+let score = 0;
+let hp = 100;
+
+const player = {
+  x: canvas.width/2,
+  y: canvas.height/2,
+  r: 18,
+  speed: 4
+};
+
+let bullets = [];
+let enemies = [];
+
+let targetX = player.x;
+let targetY = player.y;
+
+// Touch movement (drag anywhere)
+canvas.addEventListener("touchmove", e => {
+  targetX = e.touches[0].clientX;
+  targetY = e.touches[0].clientY;
+});
+
+// Auto-shoot (Free Fire vibe)
+setInterval(() => {
+  if (enemies.length === 0) return;
+  const e = enemies[0];
+  const dx = e.x - player.x;
+  const dy = e.y - player.y;
+  const dist = Math.hypot(dx, dy);
+
+  bullets.push({
+    x: player.x,
+    y: player.y,
+    dx: dx / dist,
+    dy: dy / dist
+  });
+}, 300);
+
+// Spawn enemies
+setInterval(() => {
+  enemies.push({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: 16,
+    speed: 1.2
+  });
+}, 1200);
+
+function update() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Move player smoothly
+  player.x += (targetX - player.x) * 0.08;
+  player.y += (targetY - player.y) * 0.08;
+
+  // Draw player
+  ctx.fillStyle = "#00ffd5";
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.r, 0, Math.PI*2);
+  ctx.fill();
+
+  // Bullets
+  ctx.fillStyle = "#ffff00";
+  bullets.forEach((b, i) => {
+    b.x += b.dx * 8;
+    b.y += b.dy * 8;
+    ctx.fillRect(b.x, b.y, 4, 4);
+
+    if (b.x<0||b.y<0||b.x>canvas.width||b.y>canvas.height) {
+      bullets.splice(i,1);
+    }
+  });
+
+  // Enemies
+  ctx.fillStyle = "#ff4444";
+  enemies.forEach((e, ei) => {
+    const dx = player.x - e.x;
+    const dy = player.y - e.y;
+    const dist = Math.hypot(dx,dy);
+
+    e.x += dx/dist * e.speed;
+    e.y += dy/dist * e.speed;
+
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.r, 0, Math.PI*2);
+    ctx.fill();
+
+    // Enemy hits player
+    if (dist < e.r + player.r) {
+      hp -= 0.5;
+      document.getElementById("hp").innerText = Math.floor(hp);
+      if (hp <= 0) {
+        alert("Game Over!\nScore: " + score);
+        location.reload();
+      }
+    }
+
+    // Bullet hits enemy
+    bullets.forEach((b, bi) => {
+      if (Math.hypot(b.x - e.x, b.y - e.y) < e.r) {
+        enemies.splice(ei,1);
+        bullets.splice(bi,1);
+        score += 10;
+        document.getElementById("score").innerText = score;
+      }
+    });
+  });
+
+  requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+</html>
